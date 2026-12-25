@@ -1,6 +1,13 @@
 import pytest
 
-from tests.testmodels import Address, Event, Team, Tournament
+from tests.testmodels import (
+    Address,
+    Event,
+    Team,
+    Tournament,
+    UUIDFkRelatedNullModel,
+    UUIDPkModel,
+)
 from tortoise.exceptions import FieldError, OperationalError
 from tortoise.functions import Count
 from tortoise.query_utils import Prefetch
@@ -117,6 +124,16 @@ async def test_prefetch_direct_relation(db):
     await Event.create(name="First", tournament=tournament)
     event = await Event.first().prefetch_related("tournament")
     assert event.tournament.id == tournament.id
+
+
+@pytest.mark.asyncio
+async def test_prefetch_direct_relation_shared_and_null(db):
+    first, second = await UUIDPkModel.create(), await UUIDPkModel.create()
+    for name, parent in (("a", second), ("b", None), ("c", first), ("d", second)):
+        await UUIDFkRelatedNullModel.create(name=name, model=parent)
+    children = await UUIDFkRelatedNullModel.all().order_by("name").prefetch_related("model")
+    assert [child.model for child in children] == [second, None, first, second]
+    assert children[0].model is children[3].model
 
 
 @pytest.mark.asyncio

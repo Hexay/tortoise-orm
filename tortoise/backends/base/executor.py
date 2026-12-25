@@ -663,7 +663,7 @@ class BaseExecutor:
         related_query: tuple[str | None, QuerySet],
     ) -> Iterable[Model]:
         to_attr, related_queryset = related_query
-        related_objects_for_fetch: dict[str, list] = {}
+        related_objects_for_fetch: dict[str, dict[Any, None]] = {}
         relation_key_field = f"{field}_id"
         model_to_field: dict[type[Model], str] = {}
         for instance in instance_list:
@@ -674,15 +674,15 @@ class BaseExecutor:
                     related_field = cast(RelationalField, instance._meta.fields_map[field])
                     model_to_field[model_cls] = key = related_field.to_field
                     if key not in related_objects_for_fetch:
-                        related_objects_for_fetch[key] = []
-                if value not in (values := related_objects_for_fetch[key]):
-                    values.append(value)
+                        related_objects_for_fetch[key] = {}
+                related_objects_for_fetch[key][value] = None
             else:
                 setattr(instance, field, None)
 
         if related_objects_for_fetch:
             conditions: dict[str, Any] = {}
-            for k, v in related_objects_for_fetch.items():
+            for k, values in related_objects_for_fetch.items():
+                v: Any = list(values)
                 if len(v) == 1:
                     v = v[0]
                 else:

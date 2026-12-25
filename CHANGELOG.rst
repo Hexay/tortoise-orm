@@ -10,6 +10,10 @@ Changelog
 Unreleased
 ----------
 
+Changed
+^^^^^^^
+- ``prefetch_related`` over a foreign key no longer takes quadratic time in the number of distinct keys.
+
 Fixed
 ^^^^^
 - Fields no longer modify the list passed as ``validators``. Sharing one list between several ``CharField`` made each of them enforce the smallest ``max_length``. (#2495)
